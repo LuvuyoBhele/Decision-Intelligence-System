@@ -252,6 +252,7 @@ max_criteria = 5
 
 #-if user inputs zero then the caluclations won't work so force user to input real data
 
+#here you must turn it into a function.
 
 num_options_set = False
 while num_options_set == False:
@@ -356,11 +357,16 @@ for _ in criteria : #give this underscore a more descriptive name because it hel
                             
                         #make asking the question fit the above variables
                         #rating of pereference
-                        comparison = float(input(f'in terms of {_} how much more important is {preference} to {not_preference} ? (Enter a value from 1 to 9): '))
-
-
-                        while type(comparison) != float or comparison < 1  or 9 < comparison:
-                            comparison = float(input(f"Error! Input numerical value (number) between [1,9] \n in terms of {_} how much more important is {preference} to {not_preference} ? (Enter a value from 1 to 9): "))
+                        #fix this so that it doesn't break when user inputs a non numerical value
+                        while True:
+                            try:
+                                comparison = float(input(f'in terms of {_} how much more important is {preference} to {not_preference} ? (Enter a value from 1 to 9): '))
+                                if 1 <= comparison <= 9:
+                                    break
+                                else:
+                                    print("Error! Input numerical value (number) between [1,9]")
+                            except ValueError:
+                                print("Error! Input numerical value (number) between [1,9]")
         
                         if preference == criteria[i+1]:
                             matrix_element = comparison
@@ -377,9 +383,9 @@ for _ in criteria : #give this underscore a more descriptive name because it hel
             consistency_corrector(judgement_matrix, pv, labels=criteria[1:]) #problem is this starts with goal and we don't care for that when we finding values to change.
         print(pv) #weights we want to use
        
-
+#turn the else part into a function so that it can be called for each criterion
     else:
-        judgement_matrix = np.zeros((len(options), len(options)))
+        judgement_matrix = np.zeros((len(options), len(options))) #create judgement matrix for criteria because the dimensions are defined differently to the options
 
 
         for i in range(len(options)): #this must represent the row index because this is what the other elements are being compared to hence this is the numerator
@@ -436,12 +442,9 @@ for _ in criteria : #give this underscore a more descriptive name because it hel
         cr = consistency_ratio(judgement_matrix)
         if cr > 0.1:
             print(f'inconsistency detected in {_} matrix ')
-            consistency_corrector(judgement_matrix, pv, labels=options)
+            consistency_corrector(judgement_matrix, pv, labels=options)                
 
-                    
-print(judgement_matrix)
-
-criteria_matrix[_] = [judgement_matrix, pv, cr]
+    criteria_matrix[_] = [judgement_matrix, pv, cr]
 
 #Now we can calculate the priority vector and consistence ratio for each criterion and the overall priority vector
 #for _ in criteria_matrix.keys():
