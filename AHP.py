@@ -1,4 +1,5 @@
 import numpy as np
+import sympy as sp
 
 # fix the part when inconsistency happens with goal matrix
 # mention what the problem is
@@ -7,30 +8,81 @@ import numpy as np
 # in the correction it uses goal as something we must change which is wrong
 
 def priority_vector(matrix):
+    """
+    Calculate the normalized principal right eigenvector of a matrix.
+
+    Parameters
+    ----------
+    matrix : numpy.ndarray
+        Square pairwise comparison matrix.
+
+    Returns
+    -------
+    numpy.ndarray
+        Real-valued normalized priority weights.
+    """
     eigvals, eigvecs = np.linalg.eig(matrix)
     max_index = np.argmax(eigvals)
     max_eigvec = eigvecs[:, max_index]
     priority_vector = max_eigvec / np.sum(max_eigvec) #normalization
     return priority_vector.real
 
-def consistency_ratio(matrix):
+def consistency_ratio(matrix): #this works
+    """
+    Calculate the consistency ratio of a pairwise comparison matrix.
+
+    The consistency ratio compares the matrix consistency index with
+    a random-index value for matrices of the same size.
+
+    Parameters
+    ----------
+    matrix : numpy.ndarray
+        Square pairwise comparison matrix.
+
+    Returns
+    -------
+    float
+        Consistency ratio. A value below 0.1 is generally acceptable.
+    """
     # Random Index values for matrices of size 1–10
     RI_dict = {1: 0.00, 2: 0.00, 3: 0.58, 4: 0.90, 5: 1.12, 6: 1.24, 7: 1.32, 8: 1.41, 9: 1.45, 10: 1.49}
     eigvals, eigvecs = np.linalg.eig(matrix)
     max_eigval = np.max(eigvals).real   # largest eigenvalue
-    n = matrix.shape[0]                 # matrix size
+    n = np.trace(matrix)                # trace of matrix 
     CI = (max_eigval - n) / (n - 1)     # consistency index
     RI = RI_dict.get(n, 1.49)           # default RI if n > 10
     CR = CI / RI if RI != 0 else 0      # consistency ratio
     return CR
 
-import numpy as np
+
+def purterbation_corrector(matrix):
+    #check dimensions of matrix
+    A = matrix
+    n = np.size(A)
+    lambda_max, w = np.linalg.eig(A)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 def consistency_corrector(matrix, ev, labels=None):
-    #when i review the options i need know what i'm pritortising
     """
-    Suggests the pairwise comparison that contributes most to inconsistency
-    using the eigenvalue sensitivity deviation measure.
+    Identify and interactively revise the least consistent comparison.
+
+    The function compares upper-triangular entries using a deviation
+    measure derived from the left and right eigenvectors. It prompts the
+    user to replace the selected comparison until the consistency ratio
+    is below 0.1.
 
     Parameters
     ----------
@@ -38,70 +90,113 @@ def consistency_corrector(matrix, ev, labels=None):
         Reciprocal pairwise comparison matrix.
 
     ev : numpy.ndarray
-        Normalized right eigenvector (priority vector).
+        Normalized right eigenvector (priority vector) for the matrix.
 
     labels : list[str], optional
         Names of the criteria/alternatives.
+
+    Returns
+    -------
+    numpy.ndarray
+        The corrected pairwise comparison matrix.
     """
 
-    # Left eigenvector (eigenvector of Aᵀ)
-    eigvals, eigvecs = np.linalg.eig(matrix.T)
+    # Finding Left eigenvector (eigenvector of Aᵀ=v)
+    eigvals, eigvecs = np.linalg.eig(matrix.T) 
 
-    idx = np.argmax(eigvals.real)
-    left_ev = np.real_if_close(eigvecs[:, idx])
+    idx = np.argmax(eigvals.real) #finds the index where v is the eigenvector of Aᵀ corresponding to the largest eigenvalue
+    left_ev = np.real_if_close(eigvecs[:, idx]) #v
 
     # Normalize left eigenvector
     left_ev = left_ev / np.sum(left_ev)
+    #check dot product of left and right eigenvectors
+    dot_product = np.dot(left_ev, ev)
+    #make sure the dot product is close to 1
 
     n = matrix.shape[0]
-    deviations = []
+    deviations = [] #check every element to see if there is a deviation from?
 
     # Compute deviation for each upper-triangular comparison
     for i in range(n):
-        for j in range(i + 1, n):
-            deviation = (
-                left_ev[i] * ev[j]
-                - (matrix[i, j] ** 2) * left_ev[j] * ev[j]
-            )
-            deviations.append((deviation, i, j))
+        for j in range(i + 1, n):#condition that makes  to only check upper triangle
+            deviation = left_ev[i] * ev[j] - (matrix[i, j] ** 2) * left_ev[j] * ev[j] #equation from perturbation theory
+            deviations.append((deviation, i, j)) #add tuple to deviations list
 
-    if not deviations:
+    if not deviations: #in case there are no deviations found, we can return the original matrix
         print("No comparison pairs found.")
         return matrix
 
-    # Pair with largest deviation
-    deviation, i, j = max(deviations, key=lambda x: x[0])
+    # sort deviations by absolute value desceinding order to find the largest deviation
+    deviations = sorted(deviations, key = lambda x: x[0], reverse = False)
+    cr = consistency_ratio(matrix) #define cr
+    while cr >= 0.1:
+        #the goal is i want the user to choose if they want to change the top 2 deviations or just the largest deviation
+        print(f"Current consistency ratio: {cr:.4f}. Please review one of the most inconsistent comparisons.")
 
-    left = labels[i] if labels else f"item {i+1}"
-    right = labels[j] if labels else f"item {j+1}"
+        deviation, i, j = deviations[0]  # largest deviation
 
-    print(
-        f"Review comparison between '{left}' and '{right}' "
-        f"(deviation = {deviation:.6f})"
-    )
+        left = labels[i] if labels else f"item {i+1}"
+        right = labels[j] if labels else f"item {j+1}"
 
-    while consistency_ratio(matrix) >= 0.1:
-        try:
-            new_value = float(
-                input(f"Enter new comparison {left}/{right}: ")
-            )
+        print(
+            f"Review comparison between '{left}' and '{right}' "
+            f"(deviation = {deviation:.6f})"
+        )
 
-            if new_value <= 0:
-                print("Comparison values must be positive.")
-                continue
-
-        except ValueError:
-            print("Please enter a valid number.")
-            continue
-
-        matrix[i, j] = new_value
-        matrix[j, i] = 1 / new_value
+    
+        preference = input(f'based on {_}, what is more important {left} or {right}? ') #check if the answer is exact
+        while preference != left and preference != right:
+            print('Incorrect input! \n Inputs are case sensitive so enter the exact options')
+            preference = input(f'based on {_}, what is more important {left} or {right}? ')
+        #Now we make the inputting of other options easy
+        #here we're making the pairwise comparison of the criteria
+        if preference == left:
+            not_preference = right
+        else:
+            not_preference = left
+            
+        #make asking the question fit the above variables
+        #rating of pereference
+        comparison = float(input(f'in terms of {_} how much more important is {preference} to {not_preference} ? (Enter a value from 1 to 9): '))
+        while type(comparison) != float or comparison < 1  or 9 < comparison:
+            comparison = float(input(f"Error! Input numerical value (number) between [1,9] \n in terms of {_} how much more important is {preference} to {not_preference} ? (Enter a value from 1 to 9): "))
+        if preference == left:
+            matrix_element = comparison
+        else:
+            matrix_element =1/comparison
+        matrix[i, j] = matrix_element
+        matrix[j, i] = 1 / judgement_matrix[i, j]
+        
+        cr = consistency_ratio(matrix)
+        print(f'consistency ratio is: {cr}')
 
     print("Consistency ratio is now acceptable.")
 
     return matrix
 
 def og_consistency_corrector(matrix, ev):
+    """
+    Attempt the legacy consistency-correction workflow.
+
+    This routine calculates deviations from the transposed-matrix
+    eigenvector and identifies the pairwise entry with the largest
+    deviation. It then prompts for a replacement value until the
+    consistency ratio becomes acceptable.
+
+    Parameters
+    ----------
+    matrix : numpy.ndarray
+        Reciprocal pairwise comparison matrix.
+
+    ev : numpy.ndarray
+        Normalized right eigenvector (priority vector) for the matrix.
+
+    Returns
+    -------
+    None
+        This legacy routine updates the matrix interactively and does not
+        explicitly return a value.
+    """
 
     
     trans_matrix = np.transpose(matrix)
@@ -157,6 +252,7 @@ max_criteria = 5
 
 #-if user inputs zero then the caluclations won't work so force user to input real data
 
+#here you must turn it into a function.
 
 num_options_set = False
 while num_options_set == False:
@@ -261,11 +357,16 @@ for _ in criteria : #give this underscore a more descriptive name because it hel
                             
                         #make asking the question fit the above variables
                         #rating of pereference
-                        comparison = float(input(f'in terms of {_} how much more important is {preference} to {not_preference} ? (Enter a value from 1 to 9): '))
-
-
-                        while type(comparison) != float or comparison < 1  or 9 < comparison:
-                            comparison = float(input(f"Error! Input numerical value (number) between [1,9] \n in terms of {_} how much more important is {preference} to {not_preference} ? (Enter a value from 1 to 9): "))
+                        #fix this so that it doesn't break when user inputs a non numerical value
+                        while True:
+                            try:
+                                comparison = float(input(f'in terms of {_} how much more important is {preference} to {not_preference} ? (Enter a value from 1 to 9): '))
+                                if 1 <= comparison <= 9:
+                                    break
+                                else:
+                                    print("Error! Input numerical value (number) between [1,9]")
+                            except ValueError:
+                                print("Error! Input numerical value (number) between [1,9]")
         
                         if preference == criteria[i+1]:
                             matrix_element = comparison
@@ -281,13 +382,10 @@ for _ in criteria : #give this underscore a more descriptive name because it hel
             print(f'inconsistency detected in {_} matrix ')
             consistency_corrector(judgement_matrix, pv, labels=criteria[1:]) #problem is this starts with goal and we don't care for that when we finding values to change.
         print(pv) #weights we want to use
-
-
-
-'''                        
-
+       
+#turn the else part into a function so that it can be called for each criterion
     else:
-        judgement_matrix = np.zeros((len(options), len(options)))
+        judgement_matrix = np.zeros((len(options), len(options))) #create judgement matrix for criteria because the dimensions are defined differently to the options
 
 
         for i in range(len(options)): #this must represent the row index because this is what the other elements are being compared to hence this is the numerator
@@ -344,12 +442,9 @@ for _ in criteria : #give this underscore a more descriptive name because it hel
         cr = consistency_ratio(judgement_matrix)
         if cr > 0.1:
             print(f'inconsistency detected in {_} matrix ')
-            consistency_corrector(judgement_matrix, pv, labels=options)
+            consistency_corrector(judgement_matrix, pv, labels=options)                
 
-                    
-print(judgement_matrix)
-
-criteria_matrix[_] = [judgement_matrix, pv, cr]
+    criteria_matrix[_] = [judgement_matrix, pv, cr]
 
 #Now we can calculate the priority vector and consistence ratio for each criterion and the overall priority vector
 #for _ in criteria_matrix.keys():
@@ -382,7 +477,7 @@ print(final_pv)
 
 #Structure of AHP is there now your goal is to refine what you've done
 #does the goal matrix need a consistency check? No
-'''
+
 
 
 
