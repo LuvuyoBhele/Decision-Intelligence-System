@@ -55,12 +55,6 @@ def consistency_ratio(matrix): #this works
     return CR
 
 
-def purterbation_corrector(matrix):
-    #check dimensions of matrix
-    A = matrix
-    n = np.size(A)
-    lambda_max, w = np.linalg.eig(A)
-
 
 
 
@@ -232,8 +226,147 @@ def og_consistency_corrector(matrix, ev):
         else:
             element_update_valid = False
 
-                
+#############################################################################
+#THIS IS WHERE YOU GET THE USER INPUT FOR THE NUMBER OF OPTIONS AND CRITERIA#
+#############################################################################
 
+
+num_criteria_set = False #set the 
+while num_criteria_set == False: #criteria for the while loop to be satisfied
+    num_criteria = input("How many criteria do you want to compare? (Enter a number): ") #ask user to enter to enter the number of criteria
+    try:# try this block of code
+        num_criteria = int(num_criteria) #declare num_criteria as in integer so we know the number of criteria
+        if num_criteria < 2 or num_criteria > max_criteria: # this is to check if the number of criteria is valid. If its not valid we want to ask the user to input again
+         num_criteria_set = False # the number of criteria is not valid if theres
+         print(f"pick between 1 and {max_criteria}" ) # inform the user of the valid range of criteria
+        else:
+            num_criteria_set = True #if the input is valid then we can set the num_criteria_set to True so that we can exit the while loop
+    
+    except ValueError:  #if the input type is not an integer then this block of code is executed
+        print("Error!! \ninput numerical value") #explain to the user that
+        num_criteria_set = False
+    
+    ##List alternatives you want to compare?
+    
+    #make sure this process is repeated so it doesn't break
+    
+    #- let input be any data object (does it matter?)
+    #- user need to provide contextual data for analysis to be
+    # meaningful so if there's not data we need to ask user to input
+    
+
+num_options_set = False #set this to false so that we know when to turn off the while loop cause we want to set all the options
+while num_options_set == False:  # condition for the while loop
+    num_options = input("How many options do you want to compare? (Enter a number): ") #ask user for how many options they want to consider
+    try: #try this block of code
+        num_options = int(num_options) #declare num_options as in integer so we know the number of options
+        if num_options < 2 or num_options > max_options:# this is to check if the number of options is valid. If its not valid we want to ask the user to input again
+         num_options_set = False #the numebr of options is not valid if theres only 0, 1 or more than the max_options
+         print(f"pick between 1 and {max_options}" ) #inform the user of the valid range of options
+        else: #if the input is valid then we can set the num_options_set to True so that we can exit the while loop
+            num_options_set = True
+    
+    except ValueError:  #if you dont add a number then this block of code is executed of you don't input an integer3 
+        print("Error!! \n input numerical value") # this is to tell the user that the the input is not valid and they need to input a number
+        num_options_set = False
+    
+##List alternatives you want to compare?
+
+#make sure this process is repeated so it doesn't break
+
+#- let input be any data object (does it matter?)
+#- user need to provide contextual data for analysis to be
+# meaningful so if there's not data we need to ask user to input
+
+options = [] #list for the options names 
+for i in range(num_options): #go through the number of options
+    option = None #declare the option as None so that we can check if the user has inputted a value or not
+    while option == None:#the condition for while loop to be satisfied
+        option = input(f"Enter option {i+1}: ")#input the optiona name and store it in the option variable
+    options.append(option) #add the option
+
+
+
+
+
+
+
+
+def weights(criteria, num_criteria):  
+    #On what criteria do you want to compare them?
+    #make sure this process is repeated so it doesn't break
+    
+    criteria = ['goal'] #place holder
+    criteria_matrix = {}
+    
+    for i in range(num_criteria): #loop through the number of criteria stated by user
+        criterion = None #here we set the criterion to None so that we can name the criteria we want to add to criteria list
+        while criterion == None: #the condition for while loop to be satisfied
+            criterion = str(input(f"Enter criterion {i+1}: ") ) #input the criterion and store it as string
+            criteria.append(criterion) #add the criterion to the criteria list
+    
+    #initialize the judgement matrices
+    
+    
+            judgement_matrix = np.zeros((len(criteria)-1, len(criteria)-1))
+            #we subtracting 1 so that we don't include goal criteria
+    
+    
+            for i in range(0,len(criteria)-1): #Represents a row index so this is what the other elements are being compared to hence this is the numerator #the minus 1 is beacuse we already know one of the values in matrix
+                for j in range(0,len(criteria)-1): #Represents a column index
+                    if i == j:
+                        judgement_matrix[i, j] = 1
+                    elif i < j:
+                        #find ways to improve this here so it doesn't break
+                        
+                        #make the reference object clear > 1 implies reference object is superior?
+                        matrix_element_status = False #can make check more robust by checking if the value is a float and between 1 and 9
+                        while matrix_element_status == False:
+                            #choose what you feel is better
+                            preference = input(f'based on goal, what is more important {criteria[i+1]} or {criteria[j+1]}? ') #
+                            #check if the answer is exact
+                            while preference != criteria[i+1] and preference != criteria[j+1]:
+                                print('Incorrect input! \n Inputs are case sensitive so enter the exact options')
+                                preference = input(f'based on goal, what is more important {criteria[i+1]} or {criteria[j+1]}? ')
+                            #Now we make the inputting of other options easy
+                            #here we're making the pairwise comparison of the criteria
+                            if preference == criteria[i+1]:
+                                not_preference = criteria[j+1]
+                            else:
+                                not_preference = criteria[i+1]
+                                
+                            #make asking the question fit the above variables
+                            #rating of pereference
+                            #fix this so that it doesn't break when user inputs a non numerical value
+                            while True:
+                                try:
+                                    comparison = float(input(f'in terms of goal how much more important is {preference} to {not_preference} ? (Enter a value from 1 to 9): '))
+                                    if 1 <= comparison <= 9:
+                                        break
+                                    else:
+                                        print("Error! Input numerical value (number) between [1,9]")
+                                except ValueError:
+                                    print("Error! Input numerical value (number) between [1,9]")
+            
+                            if preference == criteria[i+1]:
+                                matrix_element = comparison
+                            else:
+                                matrix_element =1/comparison
+    
+                            judgement_matrix[i, j] = matrix_element
+                            judgement_matrix[j, i] = 1 / judgement_matrix[i, j]
+                            matrix_element_status = True
+            pv = priority_vector(judgement_matrix)
+            cr = consistency_ratio(judgement_matrix)
+            if cr > 0.1:
+                print(f'inconsistency detected in {_} matrix ')
+                consistency_corrector(judgement_matrix, pv, labels=criteria[1:]) #problem is this starts with goal and we don't care for that when we finding values to change.
+            print(pv) #weights we want to use
+    return pv, cr, judgement_matrix, criteria
+        """
+        else:
+            comacomparison()
+        """
 #scale needs to in dictionary format with meaning attached
 scale = [i for i in range(1,10)]
 
@@ -241,6 +374,79 @@ scale = [i for i in range(1,10)]
 
 max_options = 5
 max_criteria = 5
+def comparison(options, criteria, criteria_matrix): #here you must remove the goal in the  criteria loop
+    for _ in criteria : #give this underscore a more descriptive name because it helps with debugging and readability of code
+            #create judgement matrix for goal because the dimensions are defined differently to the options
+            #jugdement matrix
+        
+            if _ != 'goal': 
+    
+    judgement_matrix = np.zeros((len(options), len(options))) #create judgement matrix for criteria because the dimensions are defined differently to the options
+    
+    
+    for i in range(len(options)): #this must represent the row index because this is what the other elements are being compared to hence this is the numerator
+        for j in range(len(options)):
+            if i == j: #condition for the diagonals
+                judgement_matrix[i, j] = 1 #entry for the daiagonals
+            elif i < j+1: #this is for the upper triangle of matrix
+                #make sure this process is repeated so it doesn't break
+                matrix_element_status = False #make this more robust by checking if the value is a float and between 1 and 9
+                while matrix_element_status == False: #condition to continue while loop
+                    #choose what you feel is better
+                    ###
+                    #the _ to make this work isnt here
+                    ###
+
+                    preference = input(f'based on {_}, what is more important {options[i]} or {options[j]}? ') #for this criteria whats more important
+                    #check if the answer is exact
+                    while preference != options[i] and preference != options[j]:
+                        print('Incorrect input! \n Inputs are case sensitive so enter the exact options')
+                        preference = input(f'based on {_}, what is more important {options[i]} or {options[j]}? ')
+                    #Now we make the inputting of other options easy
+                    #now the options are being compared based on the criteria
+                    if preference == options[i]:
+                        not_preference = options[j]
+                    else:
+                         not_preference = options[i]
+                        
+                    #make asking the question fit the above variables
+                    comparison = float(input(f'in terms of {_} how much more important is {preference} to {not_preference} ? (Enter a value from 1 to 9): '))
+                    while type(comparison) != float or 1 > comparison or comparison > 9:
+                        comparison = float(input(f"Error! Input numerical value (number) \n in terms of {_} how much more important is {preference} to {not_preference} ? (Enter a value from 1 to 9): "))
+                    #below we entering the comparison value into matrix
+                    if preference == options[i]: #we must be going along row wise so the first option so optionp[i] must be the value that signals row. In the criteria one we had to account for goal being the forst element in list
+                        #if we prefer option[i] to option[j] then the value of the comparison is entered into the matrix as is because it is the numerator
+                        matrix_element = comparison
+                    else:
+                        #if we prefer option[j] to option[i] then the value of the comparison is entered into the matrix as 1/comparison because it is the denominator
+                        matrix_element =1/comparison
+                    try: #this block enters the values into the matrix
+                        #this block is to catch the error when the user inputs a non numerical value
+                        #this block needs improvement somehow
+                        matrix_element = float(matrix_element) #it breaks here
+                        #
+                        if 1 <= matrix_element <= 9 or 1/9 <= matrix_element <= 1/2:
+                            judgement_matrix[i, j] = matrix_element
+                            judgement_matrix[j, i] = 1 / judgement_matrix[i, j]
+                            matrix_element_status = True
+            
+                    except ValueError:  #will this work if i dont add a number?
+                        print("Error!! \n input numerical value")
+                        matrix_element_status = False
+                            
+    
+                
+        pv = priority_vector(judgement_matrix)
+        cr = consistency_ratio(judgement_matrix)
+        if cr > 0.1:
+            print(f'inconsistency detected in {_} matrix ')
+            consistency_corrector(judgement_matrix, pv, labels=options)                
+
+    criteria_matrix[_] = [judgement_matrix, pv, cr]
+    
+                      
+    
+
 
 ##How many alternatives do you want to compare?
 
@@ -254,198 +460,10 @@ max_criteria = 5
 
 #here you must turn it into a function.
 
-num_options_set = False
-while num_options_set == False:
-    num_options = input("How many options do you want to compare? (Enter a number): ")
-    try:
-        num_options = int(num_options)
-        if num_options < 2 or num_options > max_options:
-         num_options_set = False
-         print(f"pick between 1 and {max_options}" )
-        else:
-            num_options_set = True
-    
-    except ValueError:  #will this work if i dont add a number?
-        print("Error!! \n input numerical value")
-        num_options_set = False
-    
-##List alternatives you want to compare?
-
-#make sure this process is repeated so it doesn't break
-
-#- let input be any data object (does it matter?)
-#- user need to provide contextual data for analysis to be
-# meaningful so if there's not data we need to ask user to input
-
-options = [] #place holder
-for i in range(num_options):
-    option = None
-    while option == None:
-        option = input(f"Enter option {i+1}: ")
-    options.append(option)
-
-#On what criteria do you want to compare them?
-#make sure this process is repeated so it doesn't break
-
-
-num_criteria_set = False
-while num_criteria_set == False:
-    num_criteria = input("How many criteria do you want to compare? (Enter a number): ")
-    try:
-        num_criteria = int(num_criteria)
-        if num_criteria < 2 or num_criteria > max_criteria:
-         num_criteria_set = False
-         print(f"pick between 1 and {max_criteria}" )
-        else:
-            num_criteria_set = True
-    
-    except ValueError:  #will this work if i dont add a number?
-        print("Error!! \ninput numerical value")
-        num_criteria_set = False
-
-##List alternatives you want to compare?
-
-#make sure this process is repeated so it doesn't break
-
-#- let input be any data object (does it matter?)
-#- user need to provide contextual data for analysis to be
-# meaningful so if there's not data we need to ask user to input
-
-
-criteria = ['goal'] #place holder
-criteria_matrix = {}
-
-for i in range(num_criteria):
-    criterion = None
-    while criterion == None:
-        criterion = str(input(f"Enter criterion {i+1}:\n") )
-        criteria.append(criterion)
-
-#initialize the judgement matrices
-
-for _ in criteria : #give this underscore a more descriptive name because it helps with debugging and readability of code
-    #create judgement matrix for goal because the dimensions are defined differently to the options
-    #jugdement matrix
-
-    if _ == 'goal': 
-        judgement_matrix = np.zeros((len(criteria)-1, len(criteria)-1))
-        #we subtracting 1 so that we don't include goal criteria
-
-
-        for i in range(0,len(criteria)-1): #Represents a row index so this is what the other elements are being compared to hence this is the numerator #the minus 1 is beacuse we already know one of the values in matrix
-            for j in range(0,len(criteria)-1): #Represents a column index
-                if i == j:
-                    judgement_matrix[i, j] = 1
-                elif i < j:
-                    #find ways to improve this here so it doesn't break
-                    
-                    #make the reference object clear > 1 implies reference object is superior?
-                    matrix_element_status = False #can make check more robust by checking if the value is a float and between 1 and 9
-                    while matrix_element_status == False:
-                        #choose what you feel is better
-                        preference = input(f'based on {_}, what is more important {criteria[i+1]} or {criteria[j+1]}? ') #
-                        #check if the answer is exact
-                        while preference != criteria[i+1] and preference != criteria[j+1]:
-                            print('Incorrect input! \n Inputs are case sensitive so enter the exact options')
-                            preference = input(f'based on {_}, what is more important {criteria[i+1]} or {criteria[j+1]}? ')
-                        #Now we make the inputting of other options easy
-                        #here we're making the pairwise comparison of the criteria
-                        if preference == criteria[i+1]:
-                            not_preference = criteria[j+1]
-                        else:
-                            not_preference = criteria[i+1]
-                            
-                        #make asking the question fit the above variables
-                        #rating of pereference
-                        #fix this so that it doesn't break when user inputs a non numerical value
-                        while True:
-                            try:
-                                comparison = float(input(f'in terms of {_} how much more important is {preference} to {not_preference} ? (Enter a value from 1 to 9): '))
-                                if 1 <= comparison <= 9:
-                                    break
-                                else:
-                                    print("Error! Input numerical value (number) between [1,9]")
-                            except ValueError:
-                                print("Error! Input numerical value (number) between [1,9]")
-        
-                        if preference == criteria[i+1]:
-                            matrix_element = comparison
-                        else:
-                            matrix_element =1/comparison
-
-                        judgement_matrix[i, j] = matrix_element
-                        judgement_matrix[j, i] = 1 / judgement_matrix[i, j]
-                        matrix_element_status = True
-        pv = priority_vector(judgement_matrix)
-        cr = consistency_ratio(judgement_matrix)
-        if cr > 0.1:
-            print(f'inconsistency detected in {_} matrix ')
-            consistency_corrector(judgement_matrix, pv, labels=criteria[1:]) #problem is this starts with goal and we don't care for that when we finding values to change.
-        print(pv) #weights we want to use
        
 #turn the else part into a function so that it can be called for each criterion
-    else:
-        judgement_matrix = np.zeros((len(options), len(options))) #create judgement matrix for criteria because the dimensions are defined differently to the options
-
-
-        for i in range(len(options)): #this must represent the row index because this is what the other elements are being compared to hence this is the numerator
-            for j in range(len(options)):
-                if i == j:
-                    judgement_matrix[i, j] = 1
-                elif i < j+1:
-                    #make sure this process is repeated so it doesn't break
-                    matrix_element_status = False #make this more robust by checking if the value is a float and between 1 and 9
-                    while matrix_element_status == False:
-                        #choose what you feel is better
-                        preference = input(f'based on {_}, what is more important {options[i]} or {options[j]}? ')
-                        #check if the answer is exact
-                        while preference != options[i] and preference != options[j]:
-                            print('Incorrect input! \n Inputs are case sensitive so enter the exact options')
-                            preference = input(f'based on {_}, what is more important {options[i]} or {options[j]}? ')
-                        #Now we make the inputting of other options easy
-                        #now the options are being compared based on the criteria
-                        if preference == options[i]:
-                            not_preference = options[j]
-                        else:
-                             not_preference = options[i]
-                            
-                        #make asking the question fit the above variables
-                        comparison = float(input(f'in terms of {_} how much more important is {preference} to {not_preference} ? (Enter a value from 1 to 9): '))
-                        while type(comparison) != float or 1 > comparison or comparison > 9:
-                            comparison = float(input(f"Error! Input numerical value (number) \n in terms of {_} how much more important is {preference} to {not_preference} ? (Enter a value from 1 to 9): "))
-                        #below we entering the comparison value into matrix
-                        if preference == options[i]: #we must be going along row wise so the first option so optionp[i] must be the value that signals row. In the criteria one we had to account for goal being the forst element in list
-                            #if we prefer option[i] to option[j] then the value of the comparison is entered into the matrix as is because it is the numerator
-                            matrix_element = comparison
-                        else:
-                            #if we prefer option[j] to option[i] then the value of the comparison is entered into the matrix as 1/comparison because it is the denominator
-                            matrix_element =1/comparison
-
-                        try: #this block enters the values into the matrix
-                            #this block is to catch the error when the user inputs a non numerical value
-                            #this block needs improvement somehow
-                            matrix_element = float(matrix_element) #it breaks here
-                            #
-                            if 1 <= matrix_element <= 9 or 1/9 <= matrix_element <= 1/2:
-                                judgement_matrix[i, j] = matrix_element
-                                judgement_matrix[j, i] = 1 / judgement_matrix[i, j]
-                                matrix_element_status = True
-                
-
-                        except ValueError:  #will this work if i dont add a number?
-                            print("Error!! \n input numerical value")
-                            matrix_element_status = False
-                        
-
-            
-        pv = priority_vector(judgement_matrix)
-        cr = consistency_ratio(judgement_matrix)
-        if cr > 0.1:
-            print(f'inconsistency detected in {_} matrix ')
-            consistency_corrector(judgement_matrix, pv, labels=options)                
-
-    criteria_matrix[_] = [judgement_matrix, pv, cr]
-
+    
+        
 #Now we can calculate the priority vector and consistence ratio for each criterion and the overall priority vector
 #for _ in criteria_matrix.keys():
 #    pv = priority_vector(criteria_matrix[_])
